@@ -47,10 +47,8 @@ export function Footer() {
               <ul className="space-y-2">
                 {section.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href}>
-                      <a className="text-sm text-muted-foreground hover:text-foreground">
-                        {link.label}
-                      </a>
+                    <Link href={link.href} className="text-sm text-muted-foreground hover:text-foreground">
+                      {link.label}
                     </Link>
                   </li>
                 ))}
