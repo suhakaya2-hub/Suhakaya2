@@ -1,18 +1,23 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
-import { Trophy, TrendingUp, Menu, X } from "lucide-react";
+import { Trophy, TrendingUp, Menu, X, ShoppingCart } from "lucide-react";
 import { useState } from "react";
+import { useBetting } from "@/contexts/BettingContext";
+import { Badge } from "@/components/ui/badge";
 
-export function Navbar() {
+interface NavbarProps {
+  onOpenBettingSlip?: () => void;
+}
+
+export function Navbar({ onOpenBettingSlip }: NavbarProps) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { balance, selections } = useBetting();
   
   const navItems = [
     { href: "/", label: "Ana Sayfa" },
     { href: "/sports", label: "Spor" },
-    { href: "/live", label: "Canlı" },
-    { href: "/statistics", label: "İstatistikler" },
     { href: "/my-bets", label: "Bahislerim" },
   ];
 
@@ -43,8 +48,28 @@ export function Navbar() {
           <div className="flex items-center gap-2">
             <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-md bg-card border">
               <TrendingUp className="h-4 w-4 text-primary" />
-              <span className="text-sm font-medium" data-testid="text-balance">1,000.00 ₺</span>
+              <span className="text-sm font-medium" data-testid="text-balance">{balance.toFixed(2)} ₺</span>
             </div>
+            
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              onClick={onOpenBettingSlip}
+              data-testid="button-open-betting-slip"
+            >
+              <ShoppingCart className="h-5 w-5" />
+              {selections.length > 0 && (
+                <Badge 
+                  variant="destructive" 
+                  className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs"
+                  data-testid="badge-selection-count"
+                >
+                  {selections.length}
+                </Badge>
+              )}
+            </Button>
+
             <ThemeToggle />
             <Button
               variant="ghost"
@@ -74,7 +99,7 @@ export function Navbar() {
               ))}
               <div className="flex items-center gap-2 px-4 py-3 mt-2 rounded-md bg-card border">
                 <TrendingUp className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium">Bakiye: 1,000.00 ₺</span>
+                <span className="text-sm font-medium">Bakiye: {balance.toFixed(2)} ₺</span>
               </div>
             </div>
           </div>

@@ -5,23 +5,47 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { X, TrendingUp } from "lucide-react";
 import { useState } from "react";
+import { useBetting } from "@/contexts/BettingContext";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
-interface BetSelection {
-  matchId: string;
-  homeTeam: string;
-  awayTeam: string;
-  betType: string;
-  odds: string;
-}
-
-interface BettingSlipProps {
-  selections?: BetSelection[];
-  onRemoveSelection?: (matchId: string) => void;
-  onPlaceBet?: (stake: number) => void;
-}
-
-export function BettingSlip({ selections = [], onRemoveSelection, onPlaceBet }: BettingSlipProps) {
+export function BettingSlip() {
+  const { selections, removeSelection, clearSelections, balance, updateBalance, userId } = useBetting();
   const [stake, setStake] = useState<string>("10");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const placeBetMutation = useMutation({
+    mutationFn: async (betData: {
+      userId: string;
+      matchId: string;
+      betType: string;
+      odds: string;
+      stake: string;
+      potentialReturn: string;
+    }) => {
+      const res = await apiRequest("POST", "/api/bets", betData);
+      return await res.json();
+    },
+    onSuccess: (data: { bet: any; newBalance: string }) => {
+      toast({
+        title: "Bahis Başarılı!",
+        description: `Bahsiniz onaylandı. Yeni bakiye: ${data.newBalance} ₺`,
+      });
+      updateBalance(parseFloat(data.newBalance));
+      clearSelections();
+      setStake("10");
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${userId}/bets`] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Hata",
+        description: error.message || "Bahis oluşturulamadı",
+        variant: "destructive",
+      });
+    },
+  });
 
   const totalOdds = selections.reduce(
     (acc, sel) => acc * parseFloat(sel.odds),
@@ -30,11 +54,28 @@ export function BettingSlip({ selections = [], onRemoveSelection, onPlaceBet }: 
 
   const potentialReturn = parseFloat(stake || "0") * totalOdds;
 
-  const handlePlaceBet = () => {
+  const handlePlaceBet = async () => {
     const stakeNum = parseFloat(stake);
-    if (stakeNum > 0 && selections.length > 0) {
-      onPlaceBet?.(stakeNum);
-      console.log("Bet placed:", { stake: stakeNum, selections, potentialReturn });
+    if (stakeNum <= 0 || selections.length === 0) return;
+
+    if (stakeNum > balance) {
+      toast({
+        title: "Yetersiz Bakiye",
+        description: "Bahis tutarı bakiyenizden fazla olamaz",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    for (const selection of selections) {
+      await placeBetMutation.mutateAsync({
+        userId,
+        matchId: selection.matchId,
+        betType: selection.betType,
+        odds: selection.odds,
+        stake: (stakeNum / selections.length).toFixed(2),
+        potentialReturn: (potentialReturn / selections.length).toFixed(2),
+      });
     }
   };
 
@@ -77,7 +118,7 @@ export function BettingSlip({ selections = [], onRemoveSelection, onPlaceBet }: 
                     variant="ghost"
                     size="icon"
                     className="h-6 w-6"
-                    onClick={() => onRemoveSelection?.(selection.matchId)}
+                    onClick={() => removeSelection(selection.matchId)}
                     data-testid="button-remove-selection"
                   >
                     <X className="h-4 w-4" />
@@ -124,10 +165,10 @@ export function BettingSlip({ selections = [], onRemoveSelection, onPlaceBet }: 
                 className="w-full"
                 size="lg"
                 onClick={handlePlaceBet}
-                disabled={!stake || parseFloat(stake) <= 0}
+                disabled={!stake || parseFloat(stake) <= 0 || placeBetMutation.isPending}
                 data-testid="button-confirm-bet"
               >
-                Bahsi Onayla
+                {placeBetMutation.isPending ? "İşleniyor..." : "Bahsi Onayla"}
               </Button>
             </div>
           </>

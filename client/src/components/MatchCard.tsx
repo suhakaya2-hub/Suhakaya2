@@ -6,7 +6,7 @@ import type { Match } from "@shared/schema";
 
 interface MatchCardProps {
   match: Match;
-  onBetClick?: (matchId: string) => void;
+  onBetClick?: (match: Match, betType: string, odds: string) => void;
 }
 
 export function MatchCard({ match, onBetClick }: MatchCardProps) {
@@ -19,6 +19,10 @@ export function MatchCard({ match, onBetClick }: MatchCardProps) {
     day: "numeric",
     month: "short",
   });
+
+  const handleBetSelection = (betType: string, odds: string) => {
+    onBetClick?.(match, betType, odds);
+  };
 
   return (
     <Card className="p-6 hover-elevate active-elevate-2" data-testid={`card-match-${match.id}`}>
@@ -36,27 +40,48 @@ export function MatchCard({ match, onBetClick }: MatchCardProps) {
         <div className="grid grid-cols-3 gap-4 items-center">
           <div className="text-center">
             <div className="text-lg font-semibold" data-testid="text-home-team">{match.homeTeam}</div>
-            <div className="text-2xl md:text-3xl font-mono font-bold text-primary mt-2" data-testid="text-home-odds">
-              {match.homeOdds}
-            </div>
+            <Button
+              variant="outline"
+              className="mt-2 w-full"
+              onClick={() => handleBetSelection(`${match.homeTeam} Kazanır`, match.homeOdds)}
+              data-testid="button-bet-home"
+            >
+              <div className="text-2xl font-mono font-bold text-primary" data-testid="text-home-odds">
+                {match.homeOdds}
+              </div>
+            </Button>
           </div>
 
           <div className="text-center">
             {match.drawOdds && (
               <>
                 <div className="text-sm text-muted-foreground">Beraberlik</div>
-                <div className="text-2xl md:text-3xl font-mono font-bold text-primary mt-2" data-testid="text-draw-odds">
-                  {match.drawOdds}
-                </div>
+                <Button
+                  variant="outline"
+                  className="mt-2 w-full"
+                  onClick={() => handleBetSelection("Beraberlik", match.drawOdds!)}
+                  data-testid="button-bet-draw"
+                >
+                  <div className="text-2xl font-mono font-bold text-primary" data-testid="text-draw-odds">
+                    {match.drawOdds}
+                  </div>
+                </Button>
               </>
             )}
           </div>
 
           <div className="text-center">
             <div className="text-lg font-semibold" data-testid="text-away-team">{match.awayTeam}</div>
-            <div className="text-2xl md:text-3xl font-mono font-bold text-primary mt-2" data-testid="text-away-odds">
-              {match.awayOdds}
-            </div>
+            <Button
+              variant="outline"
+              className="mt-2 w-full"
+              onClick={() => handleBetSelection(`${match.awayTeam} Kazanır`, match.awayOdds)}
+              data-testid="button-bet-away"
+            >
+              <div className="text-2xl font-mono font-bold text-primary" data-testid="text-away-odds">
+                {match.awayOdds}
+              </div>
+            </Button>
           </div>
         </div>
 
@@ -77,14 +102,6 @@ export function MatchCard({ match, onBetClick }: MatchCardProps) {
             <span className="text-sm font-medium" data-testid="text-away-form">{match.awayForm || "N/A"}</span>
           </div>
         </div>
-
-        <Button
-          className="w-full"
-          onClick={() => onBetClick?.(match.id)}
-          data-testid="button-place-bet"
-        >
-          Bahis Yap
-        </Button>
       </div>
     </Card>
   );

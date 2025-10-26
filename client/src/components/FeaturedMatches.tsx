@@ -3,7 +3,7 @@ import type { Match } from "@shared/schema";
 
 interface FeaturedMatchesProps {
   matches: Match[];
-  onBetClick?: (matchId: string) => void;
+  onBetClick?: (match: Match, betType: string, odds: string) => void;
 }
 
 export function FeaturedMatches({ matches, onBetClick }: FeaturedMatchesProps) {

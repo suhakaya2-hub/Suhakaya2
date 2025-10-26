@@ -1,33 +1,21 @@
 import { BettingSlip } from "../BettingSlip";
 import { ThemeProvider } from "../ThemeProvider";
+import { BettingProvider } from "@/contexts/BettingContext";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
+import { Toaster } from "@/components/ui/toaster";
 
 export default function BettingSlipExample() {
-  const mockSelections = [
-    {
-      matchId: "1",
-      homeTeam: "Fenerbahçe",
-      awayTeam: "Galatasaray",
-      betType: "Fenerbahçe Kazanır",
-      odds: "2.10",
-    },
-    {
-      matchId: "2",
-      homeTeam: "Barcelona",
-      awayTeam: "Real Madrid",
-      betType: "Beraberlik",
-      odds: "3.40",
-    },
-  ];
-
   return (
-    <ThemeProvider>
-      <div className="p-6 max-w-md">
-        <BettingSlip
-          selections={mockSelections}
-          onRemoveSelection={(id) => console.log("Remove:", id)}
-          onPlaceBet={(stake) => console.log("Place bet:", stake)}
-        />
-      </div>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <BettingProvider>
+          <div className="p-6 max-w-md">
+            <BettingSlip />
+          </div>
+          <Toaster />
+        </BettingProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
